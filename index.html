@@ -158,7 +158,7 @@ $("goCheckOut").addEventListener("click",()=>showView("checkOutView"));
 
 $("checkInForm").addEventListener("submit",async e=>{
   e.preventDefault();
-  if(firebaseConfig.apiKey==="PASTE_API_KEY_DI_SINI"){toast("Masukkan Firebase API key terlebih dahulu.");return}
+  if(firebaseConfig.apiKey==="AIzaSyDK0O_5kM5c5p1-ZjRbVuFFxQgo5Wz-Aq8"){toast("Masukkan Firebase API key terlebih dahulu.");return}
   const submit=e.submitter;submit.disabled=true;
   try{
     const code=makeVisitCode();
