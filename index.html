@@ -52,7 +52,7 @@ main{margin-left:238px;padding:28px 34px;max-width:1700px}.top{display:flex;just
     <div class="col-md-5"><button class="btn-choice" id="goCheckIn"><i class="bi bi-box-arrow-in-right text-success"></i><strong>CHECK IN</strong><small>Catat waktu masuk Server Room</small></button></div>
     <div class="col-md-5"><button class="btn-choice" id="goCheckOut"><i class="bi bi-box-arrow-left text-primary"></i><strong>CHECK OUT</strong><small>Catat waktu keluar Server Room</small></button></div>
   </div>
-  <div class="notice mt-4"><i class="bi bi-info-circle me-1"></i> Semua orang yang masuk atau keluar wajib mengisi pencatatan. Simpan kode kunjungan setelah Check In untuk digunakan saat Check Out.</div>
+  <div class="notice mt-4"><i class="bi bi-info-circle me-1"></i> Semua orang yang masuk atau keluar wajib tercatat. PIC membantu memilih pengunjung yang benar saat Check Out.</div>
 </section>
 
 <section id="checkInView" class="view">
@@ -67,7 +67,7 @@ main{margin-left:238px;padding:28px 34px;max-width:1700px}.top{display:flex;just
         <div class="col-md-6"><label class="label">PIC / Pendamping internal *</label><input id="pic" class="form-control" maxlength="100" required placeholder="Nama PIC internal"></div>
         <div class="col-md-6"><label class="label">Keterangan (opsional)</label><input id="notes" class="form-control" maxlength="250" placeholder="Keterangan tambahan"></div>
       </div>
-      <div class="notice mt-3">Setelah Check In berhasil, sistem memberikan kode kunjungan. Simpan kode tersebut untuk Check Out.</div>
+      <div class="notice mt-3">Setelah Check In berhasil, data kunjungan tersimpan dan dapat dicari PIC saat Check Out.</div>
       <div class="d-flex gap-2 mt-4"><button class="btn btn-light btn-sm" type="button" data-view="publicHome">Kembali</button><button class="btn-main" type="submit"><i class="bi bi-check-circle me-1"></i> Simpan Check In</button></div>
     </form>
   </div>
@@ -75,13 +75,18 @@ main{margin-left:238px;padding:28px 34px;max-width:1700px}.top{display:flex;just
 
 <section id="checkOutView" class="view">
   <div class="panel">
-    <div class="panelhead"><div><h3><i class="bi bi-box-arrow-left text-primary me-2"></i>Check Out</h3><div class="sub">Masukkan kode kunjungan yang diberikan saat Check In.</div></div><span class="pill pill-blue">EXIT</span></div>
-    <form id="checkOutForm">
-      <label class="label">Kode kunjungan *</label>
-      <input id="visitCode" class="form-control" required maxlength="32" autocomplete="off" placeholder="Contoh: 8F2A-91BC-...">
-      <div class="notice mt-3">Kode kunjungan bersifat rahasia. Jangan berikan kepada orang lain.</div>
-      <div class="d-flex gap-2 mt-4"><button class="btn btn-light btn-sm" type="button" data-view="publicHome">Kembali</button><button class="btn-main" type="submit"><i class="bi bi-check2-circle me-1"></i> Konfirmasi Check Out</button></div>
-    </form>
+    <div class="panelhead"><div><h3><i class="bi bi-box-arrow-left text-primary me-2"></i>Check Out</h3><div class="sub">PIC mencari pengunjung yang masih berada di dalam Server Room.</div></div><span class="pill pill-blue">EXIT</span></div>
+    <div class="mb-3">
+      <label class="label" for="checkoutSearch">Cari nama pengunjung *</label>
+      <input id="checkoutSearch" class="form-control" autocomplete="off" placeholder="Ketik nama pengunjung...">
+      <div class="form-text">Hanya kunjungan berstatus Inside yang akan ditampilkan.</div>
+    </div>
+    <div id="checkoutResults" class="d-grid gap-2"></div>
+    <div id="checkoutSelected" class="notice mt-3 d-none"></div>
+    <div class="d-flex gap-2 mt-4">
+      <button class="btn btn-light btn-sm" type="button" data-view="publicHome">Kembali</button>
+      <button class="btn-main" id="confirmCheckOut" type="button" disabled><i class="bi bi-check2-circle me-1"></i> Konfirmasi Check Out</button>
+    </div>
   </div>
 </section>
 
@@ -89,7 +94,7 @@ main{margin-left:238px;padding:28px 34px;max-width:1700px}.top{display:flex;just
   <div class="panel text-center py-5">
     <div class="display-4 text-success mb-3"><i class="bi bi-check-circle-fill"></i></div>
     <h3 id="successTitle">Check In berhasil</h3><p class="text-secondary small" id="successText">Catatan kunjungan telah tersimpan.</p>
-    <div id="issuedCodeWrap" class="d-none"><div class="codebox my-3" id="issuedCode"></div><button class="btn btn-outline-primary btn-sm" id="copyCode"><i class="bi bi-copy me-1"></i> Salin kode</button><p class="small text-danger mt-3">Simpan kode ini. Kode diperlukan untuk Check Out dan tidak dapat ditampilkan kembali.</p></div>
+    <div id="issuedCodeWrap" class="d-none"><div class="codebox my-3" id="issuedCode"></div><button class="btn btn-outline-primary btn-sm" id="copyCode"><i class="bi bi-copy me-1"></i> Salin kode</button><p class="small text-secondary mt-3">Kode referensi ini tidak diperlukan untuk Check Out.</p></div>
     <button class="btn-main mt-3" data-view="publicHome">Kembali ke halaman utama</button>
   </div>
 </section>
@@ -123,7 +128,7 @@ main{margin-left:238px;padding:28px 34px;max-width:1700px}.top{display:flex;just
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFirestore, collection, setDoc, doc, getDoc, updateDoc, getDocs, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { getFirestore, collection, setDoc, doc, updateDoc, getDocs, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 /* GANTI nilai firebaseConfig di bawah dengan konfigurasi dari Firebase Console. */
 const firebaseConfig = {
@@ -190,24 +195,82 @@ $("checkInForm").addEventListener("submit",async e=>{
 
 $("copyCode").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(currentCode);toast("Kode kunjungan berhasil disalin.")}catch{toast("Salin kode secara manual.")}});
 
-$("checkOutForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-  if(firebaseConfig.apiKey==="PASTE_API_KEY_DI_SINI"){toast("Masukkan Firebase API key terlebih dahulu.");return}
-  const submit=e.submitter;submit.disabled=true;
+
+let selectedCheckout = null;
+let checkoutMatches = [];
+
+function renderCheckoutResults(){
+  const q = $("checkoutSearch").value.trim().toLocaleLowerCase("id-ID");
+  const target = $("checkoutResults");
+  if(!q){
+    target.innerHTML = '<div class="text-secondary small py-2">Masukkan nama untuk mencari pengunjung yang masih Inside.</div>';
+    return;
+  }
+  const matches = checkoutMatches.filter(r => String(r.name || "").toLocaleLowerCase("id-ID").includes(q));
+  if(!matches.length){
+    target.innerHTML = '<div class="text-secondary small py-2">Tidak ada pengunjung berstatus Inside yang cocok.</div>';
+    return;
+  }
+  target.innerHTML = matches.map(r => `
+    <button type="button" class="btn btn-light text-start border rounded-3 p-3 checkout-result" data-code="${escapeHtml(r.visitCode)}">
+      <strong class="d-block">${escapeHtml(r.name)}</strong>
+      <span class="small text-secondary">${escapeHtml(r.organization)} · ${escapeHtml(r.category)}</span>
+      <span class="small d-block mt-1">PIC Check In: ${escapeHtml(r.pic)} · Masuk: ${escapeHtml(formatDate(r.checkInAt))}</span>
+    </button>`).join("");
+  target.querySelectorAll(".checkout-result").forEach(btn => btn.addEventListener("click", () => {
+    selectedCheckout = checkoutMatches.find(r => r.visitCode === btn.dataset.code) || null;
+    target.querySelectorAll(".checkout-result").forEach(x => x.classList.remove("border-primary","bg-primary-subtle"));
+    btn.classList.add("border-primary","bg-primary-subtle");
+    $("checkoutSelected").classList.remove("d-none");
+    $("checkoutSelected").innerHTML = `<strong>Pengunjung dipilih:</strong> ${escapeHtml(selectedCheckout.name)}<br>${escapeHtml(selectedCheckout.organization)} · PIC: ${escapeHtml(selectedCheckout.pic)}<br><span class="small">Pastikan identitas pengunjung sudah diperiksa sebelum konfirmasi.</span>`;
+    $("confirmCheckOut").disabled = false;
+  }));
+}
+
+$("goCheckOut").addEventListener("click", async () => {
+  selectedCheckout = null;
+  $("checkoutSearch").value = "";
+  $("checkoutSelected").classList.add("d-none");
+  $("checkoutSelected").textContent = "";
+  $("confirmCheckOut").disabled = true;
+  $("checkoutResults").innerHTML = '<div class="text-secondary small py-2">Memuat daftar pengunjung...</div>';
+  showView("checkOutView");
   try{
-    const code=$("visitCode").value.trim().toUpperCase();
-    if(!/^[A-F0-9]{32}$/.test(code)){toast("Format kode kunjungan tidak valid.");return}
-    const visitRef=doc(db,"accessLogs",code);
-    const match=await getDoc(visitRef);
-    if(!match.exists() || match.data().status!=="inside"){toast("Kode tidak ditemukan atau kunjungan sudah Check Out.");return}
+    const snap = await getDocs(query(collection(db,"accessLogs"), where("status","==","inside")));
+    checkoutMatches = snap.docs.map(d => ({...d.data(), visitCode:d.id}));
+    renderCheckoutResults();
+  }catch(err){
+    console.error(err);
+    $("checkoutResults").innerHTML = '<div class="text-danger small py-2">Gagal memuat daftar. Periksa koneksi atau Firestore Security Rules.</div>';
+    toast("Gagal memuat daftar Check Out: "+err.message);
+  }
+});
+
+$("checkoutSearch").addEventListener("input", () => {
+  selectedCheckout = null;
+  $("checkoutSelected").classList.add("d-none");
+  $("checkoutSelected").textContent = "";
+  $("confirmCheckOut").disabled = true;
+  renderCheckoutResults();
+});
+
+$("confirmCheckOut").addEventListener("click", async () => {
+  if(!selectedCheckout) return;
+  const btn = $("confirmCheckOut");
+  btn.disabled = true;
+  try{
+    const visitRef = doc(db,"accessLogs",selectedCheckout.visitCode);
     await updateDoc(visitRef,{status:"completed",checkOutAt:serverTimestamp()});
-    $("checkOutForm").reset();
-    $("issuedCodeWrap").classList.add("d-none");
-    $("successTitle").textContent="Check Out berhasil";
-    $("successText").textContent="Waktu keluar berhasil dicatat. Terima kasih.";
+    $("successTitle").textContent = "Check Out berhasil";
+    $("successText").textContent = `Check Out ${selectedCheckout.name} berhasil dicatat. Waktu keluar tersimpan otomatis.`;
+    selectedCheckout = null;
+    checkoutMatches = [];
     showView("successView");
-  }catch(err){console.error(err);toast("Gagal Check Out: "+err.message)}
-  finally{submit.disabled=false}
+  }catch(err){
+    console.error(err);
+    toast("Gagal Check Out: "+err.message);
+    btn.disabled = false;
+  }
 });
 
 $("loginForm").addEventListener("submit",async e=>{
